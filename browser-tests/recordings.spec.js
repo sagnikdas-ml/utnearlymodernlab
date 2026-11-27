@@ -16,6 +16,7 @@ test('Sheet rows replace the fallback safely and support an empty list', async (
   await expect(page.locator('#recording-list b')).toHaveCount(0);
   await expect(page.locator('.video-frame iframe')).toBeVisible();
   await page.route('**/api/recordings', route => route.fulfill({ json: { configured: true, items: [] } }));
+  await page.evaluate(() => localStorage.removeItem('emlab-feed-v1-recordings'));
   await page.reload();
   await expect(page.locator('#recording-status')).toHaveText('No recordings are published yet.');
 });

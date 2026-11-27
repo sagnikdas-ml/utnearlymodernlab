@@ -8,6 +8,7 @@ const pages = [
   { slug: 'research', title: 'Research', description: 'Projects on Baconianism, natural magic, and experimental knowledge.', sections: ['research'] },
   { slug: 'publications', title: 'Publications', description: 'Selected books and articles by researchers in the Early Modern Lab.', sections: ['publications'] },
   { slug: 'events', title: 'Seminars & events', description: 'Links to the seminar programme, international meetings, and summer school archives.', sections: ['events'] },
+  { slug: 'workshops', title: 'Workshop highlights', description: 'Photos and highlights from workshops at the Early Modern Lab, beginning with Francis Bacon’s New Atlantis.', sections: ['workshop-highlights'] },
   { slug: 'events/archive', title: 'Recorded events', description: 'Historical record of the Bucharest–Princeton summer seminar and selected major Early Modern Lab events.', sections: ['events-archive'] },
   { slug: 'events/princeton-bucharest-nuremberg-2026', title: 'Princeton Bucharest Nuremberg Seminar', description: 'The 2026 seminar on error, falsehood, and forgery in early modern philosophy and the sciences.', sections: ['event-princeton'] },
   { slug: 'events/rome-nuremberg-oxford-2026', title: 'Rome–Nuremberg–Oxford Summer School 2026', description: 'The 2026 postgraduate summer school on writing practices in the humanities.', sections: ['event-rome'] },
@@ -17,7 +18,7 @@ const pages = [
 ];
 const layout = await readFile(new URL('templates/layout.html', root), 'utf8');
 const revision = createHash('sha256');
-for (const file of ['styles.css', 'search.js', 'search-core.js', 'dynamic.js', 'feeds.js', 'bulletin.js', 'seminar-core.js']) revision.update(await readFile(new URL(`public/${file}`, root)));
+for (const file of ['styles.css', 'search.js', 'search-core.js', 'dynamic.js', 'feeds.js', 'bulletin.js', 'seminar-core.js', 'workshop-highlights.js']) revision.update(await readFile(new URL(`public/${file}`, root)));
 const version = revision.digest('hex').slice(0, 12);
 const index = [], documents = [];
 const text = node => node.textContent.replace(/\s+/g, ' ').trim();
@@ -54,7 +55,7 @@ for (const page of pages) {
     { '@type': 'ListItem', position: 2, name: page.title, item: pageUrl }
   ] });
   document.body.setAttribute('data-page', page.slug || 'home');
-  for (const n of document.querySelectorAll('[href="/styles.css"], [src="/search.js"], [src="/dynamic.js"]')) {
+  for (const n of document.querySelectorAll('[href="/styles.css"], [src="/search.js"], [src="/dynamic.js"], [src="/workshop-highlights.js"]')) {
     const attr = n.hasAttribute('href') ? 'href' : 'src'; n.setAttribute(attr, `${n.getAttribute(attr)}?v=${version}`);
   }
   for (const link of document.querySelectorAll('nav a')) {

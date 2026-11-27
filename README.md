@@ -13,6 +13,7 @@ You can edit the files in any text editor. If you are new to the project, start 
 | Research projects | `content/research.html` |
 | Publications | `content/publications.html` |
 | Events and seminar link | `content/events.html` |
+| Workshop highlights page | `content/workshop-highlights.html`, `public/workshop-highlights.js` |
 | Past events and event pages | `content/events-archive.html`, `content/event-*.html` |
 | Homepage exploration links | `content/explore.html` |
 | Shared page structure and navigation | `templates/layout.html` |
@@ -95,9 +96,9 @@ The seminar page now plays YouTube recordings inline. Until a sheet is configure
 
 The sheet and listed unlisted-video links are public. Keep private notes out of the published tab; `published=no` hides a row on the website but does not make that sheet row private. Videos must allow embedding in YouTube. The player connects to YouTube only when a visitor opens “Watch recording”.
 
-## Homepage workshops
+## Workshops
 
-`content/workshops.html` is the permanent workshops section immediately below Meet the team. New Atlantis is its first static entry, using the supplied poster and PDF programme in `public/assets/`. To feature another workshop, add an article inside `workshop-list`; keep or remove older articles as needed. Workshops are independent of the recordings sheet.
+`content/workshops.html` is the homepage workshop section. The dedicated `/workshops/` page is built from `content/workshop-highlights.html`; it begins with Francis Bacon’s *New Atlantis*: 400 years after (26–28 November 2026). Its 13 WordPress-hosted photos are linked directly and ordered for the slideshow. The slideshow advances every seven seconds, supports manual horizontal scrolling, arrow keys and previous/next controls, and can be paused. Add later workshop highlights as new sections on this page, with their image URLs hosted on WordPress.
 
 - `content/` — editable page sections in HTML.
 - `templates/layout.html` — shared document shell and navigation.

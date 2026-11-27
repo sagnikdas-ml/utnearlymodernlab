@@ -1,0 +1,84 @@
+import { test, expect } from '@playwright/test';
+
+test.beforeEach(async ({ page }) => {
+  await page.route('**/api/*', route => route.fulfill({ contentType: 'application/json', body: JSON.stringify({ items: [] }) }));
+  await page.route('https://danajalobeanu.wordpress.com/wp-content/uploads/**', route => {
+    const portrait = route.request().url().endsWith('20261127_124704.jpg');
+    const [width, height] = portrait ? [900, 1200] : [1200, 900];
+    return route.fulfill({
+      contentType: 'image/svg+xml',
+      body: `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}"/>`,
+    });
+  });
+});
+
+test('Workshop slideshow auto-advances, can be paused, and supports manual navigation', async ({ page }) => {
+  await page.clock.install();
+  await page.setViewportSize({ width: 1006, height: 685 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/workshops/');
+  await expect(page.getByRole('heading', { name: 'Francis Bacon’s New Atlantis: 400 years after', level: 1 })).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollHeight <= innerHeight)).toBe(true);
+  await expect(page.locator('.site-header')).toHaveCSS('position', 'static');
+  expect(await page.locator('.workshop-programme-link').evaluate(element => element.getBoundingClientRect().bottom <= innerHeight)).toBe(true);
+  const headingLayout = await page.evaluate(() => {
+    const bounds = selector => {
+      const { top, bottom } = document.querySelector(selector).getBoundingClientRect();
+      return { top, bottom };
+    };
+    return {
+      eventDate: bounds('.workshop-highlight-heading .eyebrow'),
+      eventTitle: bounds('#new-atlantis-highlight-title'),
+    };
+  });
+  expect(headingLayout.eventTitle.top).toBeGreaterThanOrEqual(headingLayout.eventDate.bottom);
+  const slides = page.locator('[data-workshop-slide]');
+  await expect(slides).toHaveCount(13);
+  await expect(page.locator('.workshop-slideshow-controls button')).toHaveCount(0);
+  expect(await slides.locator('img').evaluateAll(images => images.map(image => image.src.split('/').pop()))).toEqual([
+    '20261127_094526.jpg', '20261127_094540.jpg', '20261127_094848.jpg', '20261127_094906.jpg',
+    '20261127_102712.jpg', '20261127_110802.jpg', '20261127_110825.jpg', '20261127_113034.jpg',
+    '20261127_113059.jpg', '20261127_120744.jpg', '20261127_121416.jpg', '20261127_121432.jpg',
+    '20261127_124704.jpg',
+  ]);
+  await expect(slides.first().locator('img')).toHaveCSS('object-fit', 'contain');
+  await expect.poll(() => slides.first().locator('img').evaluate(image => image.naturalWidth)).toBeGreaterThan(0);
+  const imageDimensions = await slides.first().evaluate(slide => {
+    const image = slide.querySelector('img');
+    const imageRect = image.getBoundingClientRect();
+    const slideRect = slide.getBoundingClientRect();
+    return {
+    naturalRatio: image.naturalWidth / image.naturalHeight,
+      imageBoxMatchesSlide: Math.abs(imageRect.width - slideRect.width) < 1
+        && Math.abs(imageRect.height - slideRect.height) < 1,
+      slideRatio: slideRect.width / slideRect.height,
+    };
+  });
+  expect(imageDimensions.imageBoxMatchesSlide).toBe(true);
+  expect(Math.abs(imageDimensions.slideRatio - imageDimensions.naturalRatio)).toBeGreaterThan(0.1);
+  expect(Math.abs(imageDimensions.slideRatio - 4 / 3)).toBeLessThan(0.01);
+  await expect(slides.first()).toHaveAttribute('data-workshop-active', '');
+  const backdrop = await slides.first().evaluate(slide => getComputedStyle(slide, '::before').filter);
+  expect(backdrop).toContain('blur');
+  const controls = page.locator('.workshop-slideshow-controls');
+  await expect(controls).toHaveCSS('opacity', '0.14');
+  await page.locator('.workshop-slideshow').hover();
+  await expect(controls).toHaveCSS('opacity', '0.96');
+  await page.mouse.move(0, 0);
+  const status = page.getByRole('status');
+  await page.getByRole('link', { name: 'Resume slideshow' }).click();
+  await page.clock.fastForward(7000);
+  await expect(status).toHaveText('Photo 2 of 13');
+  await page.getByRole('link', { name: 'Next photo' }).click();
+  await expect(status).toHaveText('Photo 3 of 13');
+  const viewport = page.getByRole('region', { name: 'Workshop photographs' });
+  await viewport.focus();
+  await page.keyboard.press('ArrowLeft');
+  await expect(status).toHaveText('Photo 2 of 13');
+  await page.getByRole('link', { name: 'Pause slideshow' }).click();
+  await page.clock.fastForward(14000);
+  await expect(status).toHaveText('Photo 2 of 13');
+  await viewport.evaluate(element => { element.scrollLeft = element.clientWidth * 3; });
+  await page.clock.fastForward(200);
+  await expect(status).toHaveText('Photo 4 of 13');
+});

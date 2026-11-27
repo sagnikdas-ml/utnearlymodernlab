@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFile, access } from 'node:fs/promises';
 import { parseHTML } from 'linkedom';
 import { searchEntries } from '../public/search-core.js';
-const routes = ['/', '/research/', '/publications/', '/events/', '/events/archive/', '/events/princeton-bucharest-nuremberg-2026/', '/events/rome-nuremberg-oxford-2026/', '/events/francis-bacon-2026/', '/imprint/', '/search/'];
+const routes = ['/', '/research/', '/publications/', '/events/', '/workshops/', '/events/archive/', '/events/princeton-bucharest-nuremberg-2026/', '/events/rome-nuremberg-oxford-2026/', '/events/francis-bacon-2026/', '/imprint/', '/search/'];
 const docs = new Map(await Promise.all(routes.map(async path => [path, parseHTML(await readFile(new URL(`../dist${path}index.html`, import.meta.url), 'utf8')).document])));
 test('All pages have one main heading, active navigation, unique IDs and working internal links', async () => {
   for (const [path, document] of docs) {
@@ -29,6 +29,20 @@ test('Homepage introduces people and keeps detailed research on its own page', (
   assert.ok(docs.get('/').querySelector('#people'));
   assert.equal(docs.get('/').querySelector('#research'), null);
   assert.ok(docs.get('/research/').querySelector('#research'));
+});
+test('Workshop highlights list the supplied WordPress images in reverse order', () => {
+  const page = docs.get('/workshops/');
+  assert.equal(page.querySelector('h1').textContent, 'Francis Bacon’s New Atlantis: 400 years after');
+  assert.equal(page.querySelector('.workshop-highlights-heading'), null);
+  assert.match(page.body.textContent, /Francis Bacon’s New Atlantis: 400 years after/);
+  assert.doesNotMatch(page.body.textContent, /More workshop highlights|will be added here/);
+  assert.doesNotMatch(page.querySelector('[data-workshop-slideshow]').textContent, /every seven seconds|scroll or swipe|full-size WordPress/i);
+  assert.deepEqual([...page.querySelectorAll('[data-workshop-slide] img')].map(image => image.src.split('/').pop()), [
+    '20261127_094526.jpg', '20261127_094540.jpg', '20261127_094848.jpg', '20261127_094906.jpg',
+    '20261127_102712.jpg', '20261127_110802.jpg', '20261127_110825.jpg', '20261127_113034.jpg',
+    '20261127_113059.jpg', '20261127_120744.jpg', '20261127_121416.jpg', '20261127_121432.jpg',
+    '20261127_124704.jpg',
+  ]);
 });
 test('Pages expose canonical SEO metadata and valid structured data', async () => {
   for (const [path, document] of docs) {
