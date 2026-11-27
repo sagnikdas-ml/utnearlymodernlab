@@ -38,13 +38,14 @@ test('Workshop slideshow auto-advances, can be paused, and supports manual navig
   });
   expect(headingLayout.eventTitle.top).toBeGreaterThanOrEqual(headingLayout.eventDate.bottom);
   const slides = page.locator('[data-workshop-slide]');
-  await expect(slides).toHaveCount(13);
+  await expect(slides).toHaveCount(20);
   await expect(page.locator('.workshop-slideshow-controls button')).toHaveCount(0);
   expect(await slides.locator('img').evaluateAll(images => images.map(image => image.src.split('/').pop()))).toEqual([
     '20261127_094526.jpg', '20261127_094540.jpg', '20261127_102712.jpg', '20261127_110802-1.jpg',
     '20261127_110825.jpg', '20261127_113034-1.jpg',
     '20261127_113059-1.jpg', '20261127_120744.jpg', '20261127_121416.jpg', '20261127_121432.jpg',
     '20261127_124704.jpg', '20261127_132729.jpg', '20261127_144526.jpg',
+    '20261127_151909.jpg', '20261127_151922.jpg', '20261127_151945.jpg', '20261127_152110.jpg', '20261127_152225.jpg', '20261127_152255.jpg', '20261127_152428.jpg',
   ]);
   await expect(slides.first().locator('img')).toHaveCSS('object-fit', 'contain');
   await expect.poll(() => slides.first().locator('img').evaluate(image => image.naturalWidth)).toBeGreaterThan(0);
@@ -73,22 +74,22 @@ test('Workshop slideshow auto-advances, can be paused, and supports manual navig
   const status = page.getByRole('status');
   await page.getByRole('link', { name: 'Resume slideshow' }).click();
   await page.clock.fastForward(7000);
-  await expect(status).toHaveText('Photo 2 of 13');
+  await expect(status).toHaveText('Photo 2 of 20');
   await page.getByRole('link', { name: 'Next photo' }).click();
-  await expect(status).toHaveText('Photo 3 of 13');
+  await expect(status).toHaveText('Photo 3 of 20');
   const viewport = page.getByRole('region', { name: 'Workshop photographs' });
   await viewport.focus();
   await page.keyboard.press('ArrowLeft');
-  await expect(status).toHaveText('Photo 2 of 13');
+  await expect(status).toHaveText('Photo 2 of 20');
   await page.getByRole('link', { name: 'Pause slideshow' }).click();
   await page.clock.fastForward(14000);
-  await expect(status).toHaveText('Photo 2 of 13');
+  await expect(status).toHaveText('Photo 2 of 20');
   await viewport.evaluate(element => { element.scrollLeft = element.clientWidth * 3; });
   await page.clock.fastForward(200);
-  await expect(status).toHaveText('Photo 4 of 13');
+  await expect(status).toHaveText('Photo 4 of 20');
   await expect(page.getByRole('link', { name: 'Next photo' })).toBeVisible();
   await page.getByRole('link', { name: 'Next photo' }).click();
-  await expect(status).toHaveText('Photo 5 of 13');
+  await expect(status).toHaveText('Photo 5 of 20');
 });
 
 test('Photo removal request provides a blank template and changes contact after February 14, 2027', async ({ page }) => {

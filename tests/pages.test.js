@@ -42,6 +42,7 @@ test('Highlights page lists the supplied WordPress images in reverse order', () 
     '20261127_110825.jpg', '20261127_113034-1.jpg',
     '20261127_113059-1.jpg', '20261127_120744.jpg', '20261127_121416.jpg', '20261127_121432.jpg',
     '20261127_124704.jpg', '20261127_132729.jpg', '20261127_144526.jpg',
+    '20261127_151909.jpg', '20261127_151922.jpg', '20261127_151945.jpg', '20261127_152110.jpg', '20261127_152225.jpg', '20261127_152255.jpg', '20261127_152428.jpg',
   ]);
   assert.equal(page.querySelector('[data-photo-rights-request]').textContent, 'EU Data Removal Request');
 });
