@@ -21,7 +21,7 @@ test('Keyboard search, result navigation, focus restoration, and Mac shortcut', 
 });
 test('All pages work on mobile without horizontal overflow', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  for (const path of ['/', '/research/', '/publications/', '/events/', '/workshops/', '/events/archive/', '/events/princeton-bucharest-nuremberg-2026/', '/events/rome-nuremberg-oxford-2026/', '/events/francis-bacon-2026/', '/imprint/', '/search/']) {
+  for (const path of ['/', '/research/', '/publications/', '/events/', '/highlights/', '/events/archive/', '/events/princeton-bucharest-nuremberg-2026/', '/events/rome-nuremberg-oxford-2026/', '/events/francis-bacon-2026/', '/imprint/', '/search/']) {
     const response = await page.goto(path); expect(response.status()).toBe(200);
     await expect(page.locator('main h1')).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);

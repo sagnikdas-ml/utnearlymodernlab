@@ -7,6 +7,7 @@ if (gallery) {
   const previous = gallery.querySelector('[data-workshop-previous]');
   const next = gallery.querySelector('[data-workshop-next]');
   const toggle = gallery.querySelector('[data-workshop-toggle]');
+  const photoRightsRequest = document.querySelector('[data-photo-rights-request]');
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
   let active = 0;
   let playing = !reducedMotion.matches;
@@ -15,8 +16,26 @@ if (gallery) {
   let programmaticScroll = false;
   let programmaticScrollTimer;
 
+  function getRightsContact() {
+    const dateParts = Object.fromEntries(new Intl.DateTimeFormat('en', {
+      timeZone: 'Europe/Berlin',
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+    }).formatToParts(new Date()).map(({ type, value }) => [type, value]));
+    const berlinDate = `${dateParts.year}-${dateParts.month}-${dateParts.day}`;
+    return berlinDate <= '2027-02-14' ? 'sagnik.das@utn.de' : 'daniela.jalobeanu@utn.de';
+  }
+
+  function updatePhotoRightsRequest() {
+    const subject = encodeURIComponent('EU Data Removal Request');
+    const body = encodeURIComponent('Image to remove:\n\nScreenshot:');
+    photoRightsRequest.href = `mailto:${getRightsContact()}?subject=${subject}&body=${body}`;
+  }
+
   function updateStatus() {
     status.textContent = `Photo ${active + 1} of ${slides.length}`;
+    updatePhotoRightsRequest();
   }
 
   function setActivePhoto() {
@@ -90,11 +109,13 @@ if (gallery) {
     if (programmaticScroll) clearTimeout(scrollTimer);
     programmaticScroll = false;
   }, { passive: true });
+  photoRightsRequest.addEventListener('click', updatePhotoRightsRequest);
   document.addEventListener('visibilitychange', schedule);
   window.addEventListener('resize', () => {
     viewport.scrollTo({ left: active * viewport.clientWidth, behavior: 'auto' });
   });
 
   setActivePhoto();
+  updatePhotoRightsRequest();
   setPlaying(playing);
 }

@@ -8,7 +8,7 @@ const pages = [
   { slug: 'research', title: 'Research', description: 'Projects on Baconianism, natural magic, and experimental knowledge.', sections: ['research'] },
   { slug: 'publications', title: 'Publications', description: 'Selected books and articles by researchers in the Early Modern Lab.', sections: ['publications'] },
   { slug: 'events', title: 'Seminars & events', description: 'Links to the seminar programme, international meetings, and summer school archives.', sections: ['events'] },
-  { slug: 'workshops', title: 'Workshop highlights', description: 'Photos and highlights from workshops at the Early Modern Lab, beginning with Francis Bacon’s New Atlantis.', sections: ['workshop-highlights'] },
+  { slug: 'highlights', title: 'Highlights', description: 'Photos and highlights from workshops at the Early Modern Lab, beginning with Francis Bacon’s New Atlantis.', sections: ['workshop-highlights'] },
   { slug: 'events/archive', title: 'Recorded events', description: 'Historical record of the Bucharest–Princeton summer seminar and selected major Early Modern Lab events.', sections: ['events-archive'] },
   { slug: 'events/princeton-bucharest-nuremberg-2026', title: 'Princeton Bucharest Nuremberg Seminar', description: 'The 2026 seminar on error, falsehood, and forgery in early modern philosophy and the sciences.', sections: ['event-princeton'] },
   { slug: 'events/rome-nuremberg-oxford-2026', title: 'Rome–Nuremberg–Oxford Summer School 2026', description: 'The 2026 postgraduate summer school on writing practices in the humanities.', sections: ['event-rome'] },
@@ -28,7 +28,7 @@ const addJsonLd = (document, data) => {
   script.textContent = JSON.stringify(data); document.head.append(script);
 };
 // Remove retired pages from previous builds.
-for (const slug of ['about', 'contact']) await rm(new URL(`dist/${slug}/`, root), { recursive: true, force: true });
+for (const slug of ['about', 'contact', 'workshops']) await rm(new URL(`dist/${slug}/`, root), { recursive: true, force: true });
 await mkdir(new URL('dist/', root), { recursive: true });
 await cp(new URL('public/', root), new URL('dist/', root), { recursive: true });
 for (const page of pages) {

@@ -4,7 +4,7 @@ test.beforeEach(async ({ page }) => {
   await page.route('**/api/*', route => route.fulfill({ contentType: 'application/json', body: JSON.stringify({ items: [] }) }));
   await page.route('https://danajalobeanu.wordpress.com/wp-content/uploads/**', route => {
     const portrait = route.request().url().endsWith('20261127_124704.jpg');
-    const [width, height] = portrait ? [900, 1200] : [1200, 900];
+    const [width, height] = portrait ? [900, 1200] : [1600, 900];
     return route.fulfill({
       contentType: 'image/svg+xml',
       body: `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}"/>`,
@@ -14,13 +14,18 @@ test.beforeEach(async ({ page }) => {
 
 test('Workshop slideshow auto-advances, can be paused, and supports manual navigation', async ({ page }) => {
   await page.clock.install();
-  await page.setViewportSize({ width: 1006, height: 685 });
+  await page.setViewportSize({ width: 1280, height: 685 });
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  await page.goto('/workshops/');
+  await page.goto('/highlights/');
   await expect(page.getByRole('heading', { name: 'Francis Bacon’s New Atlantis: 400 years after', level: 1 })).toBeVisible();
-  expect(await page.evaluate(() => document.documentElement.scrollHeight <= innerHeight)).toBe(true);
   await expect(page.locator('.site-header')).toHaveCSS('position', 'static');
-  expect(await page.locator('.workshop-programme-link').evaluate(element => element.getBoundingClientRect().bottom <= innerHeight)).toBe(true);
+  const columnLayout = await page.evaluate(() => ({
+    textLeft: document.querySelector('.workshop-highlight-heading').getBoundingClientRect().left,
+    slideshowLeft: document.querySelector('.workshop-slideshow').getBoundingClientRect().left,
+    photoWidth: document.querySelector('[data-workshop-viewport]').getBoundingClientRect().width,
+  }));
+  expect(columnLayout.textLeft).toBeLessThan(columnLayout.slideshowLeft);
+  expect(columnLayout.photoWidth).toBeCloseTo(685, 0);
   const headingLayout = await page.evaluate(() => {
     const bounds = selector => {
       const { top, bottom } = document.querySelector(selector).getBoundingClientRect();
@@ -36,10 +41,10 @@ test('Workshop slideshow auto-advances, can be paused, and supports manual navig
   await expect(slides).toHaveCount(13);
   await expect(page.locator('.workshop-slideshow-controls button')).toHaveCount(0);
   expect(await slides.locator('img').evaluateAll(images => images.map(image => image.src.split('/').pop()))).toEqual([
-    '20261127_094526.jpg', '20261127_094540.jpg', '20261127_094848.jpg', '20261127_094906.jpg',
-    '20261127_102712.jpg', '20261127_110802.jpg', '20261127_110825.jpg', '20261127_113034.jpg',
-    '20261127_113059.jpg', '20261127_120744.jpg', '20261127_121416.jpg', '20261127_121432.jpg',
-    '20261127_124704.jpg',
+    '20261127_094526.jpg', '20261127_094540.jpg', '20261127_102712.jpg', '20261127_110802-1.jpg',
+    '20261127_110825.jpg', '20261127_113034-1.jpg',
+    '20261127_113059-1.jpg', '20261127_120744.jpg', '20261127_121416.jpg', '20261127_121432.jpg',
+    '20261127_124704.jpg', '20261127_132729.jpg', '20261127_144526.jpg',
   ]);
   await expect(slides.first().locator('img')).toHaveCSS('object-fit', 'contain');
   await expect.poll(() => slides.first().locator('img').evaluate(image => image.naturalWidth)).toBeGreaterThan(0);
@@ -81,4 +86,31 @@ test('Workshop slideshow auto-advances, can be paused, and supports manual navig
   await viewport.evaluate(element => { element.scrollLeft = element.clientWidth * 3; });
   await page.clock.fastForward(200);
   await expect(status).toHaveText('Photo 4 of 13');
+  await expect(page.getByRole('link', { name: 'Next photo' })).toBeVisible();
+  await page.getByRole('link', { name: 'Next photo' }).click();
+  await expect(status).toHaveText('Photo 5 of 13');
+});
+
+test('Photo removal request provides a blank template and changes contact after February 14, 2027', async ({ page }) => {
+  await page.clock.install({ time: new Date('2027-02-14T12:00:00+01:00') });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/highlights/');
+  const request = page.getByRole('link', { name: 'EU Data Removal Request' });
+  let href = await request.getAttribute('href');
+  expect(href).toContain('mailto:sagnik.das@utn.de');
+  expect(href).not.toContain('+');
+  let url = new URL(href);
+  expect(url.searchParams.get('subject')).toBe('EU Data Removal Request');
+  let body = url.searchParams.get('body');
+  expect(body).toBe('Image to remove:\n\nScreenshot:');
+
+  await page.getByRole('link', { name: 'Next photo' }).click();
+  href = await request.getAttribute('href');
+  url = new URL(href);
+  body = url.searchParams.get('body');
+  expect(body).toBe('Image to remove:\n\nScreenshot:');
+
+  await page.clock.setSystemTime(new Date('2027-02-15T00:00:00+01:00'));
+  await page.reload();
+  await expect(request).toHaveAttribute('href', /^mailto:daniela\.jalobeanu@utn\.de/);
 });
