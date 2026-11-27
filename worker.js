@@ -40,6 +40,10 @@ export function youtubeId(value) {
   } catch { return ''; }
 }
 export function publicRecords(rows, kind) {
+  if (kind === 'seminars') return rows
+    .filter(r => r.title && validDate(r.date) && ['', 'yes', 'true', '1'].includes((r.published || '').toLowerCase()))
+    .map(r => ({ title: r.title, speaker: r.speaker || '', date: r.date, time: r.time || '', end_time: r.end_time || '',
+      timezone: r.timezone || 'Europe/Berlin', venue: r.venue || '', abstract: r.abstract || '', speaker_detail: r.speaker_detail || r.affiliation || '' }));
   if (kind === 'recordings') return rows
     .filter(r => r.title && ['', 'yes', 'true', '1'].includes((r.published || '').toLowerCase()) && youtubeId(r.youtube_url) && (!r.date || validDate(r.date)))
     .map(r => ({ title: r.title, speaker: r.speaker || '', details: r.details || '', date: r.date || '', videoId: youtubeId(r.youtube_url) }));
@@ -74,10 +78,10 @@ async function readLimited(response) {
 }
 export async function handleFeed(request, env, ctx, cache, fetcher = fetch) {
   const path = new URL(request.url).pathname;
-  const kind = path === '/api/announcements' ? 'announcements' : path === '/api/recordings' ? 'recordings' : null;
+  const kind = path === '/api/announcements' ? 'announcements' : path === '/api/recordings' ? 'recordings' : path === '/api/seminars' ? 'seminars' : null;
   if (!kind) return json({ error: 'Not found' }, 404);
   if (!['GET', 'HEAD'].includes(request.method)) return new Response(null, { status: 405, headers: { Allow: 'GET, HEAD' } });
-  const source = kind === 'recordings' ? env.RECORDINGS_FEED_URL : env.ANNOUNCEMENTS_FEED_URL;
+  const source = kind === 'seminars' ? (env.SEMINARS_FEED_URL || 'https://seminars.danajalobeanu.com/api/seminars.csv') : kind === 'recordings' ? env.RECORDINGS_FEED_URL : env.ANNOUNCEMENTS_FEED_URL;
   if (!source) return json({ configured: false, items: [] });
   // Include the configured source in the internal key so changing Sheets cannot reuse old content.
   const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(source));
@@ -103,7 +107,7 @@ export async function handleFeed(request, env, ctx, cache, fetcher = fetch) {
     try { data = { ...await refresh(), stale: false }; }
     catch { return json({ error: 'Live updates are temporarily unavailable.' }, 503); }
   }
-  const response = json(data, 200, data.stale ? 'no-store' : 'public, max-age=60');
+  const response = json(data, 200, data.stale ? 'no-store' : 'public, max-age=60, stale-while-revalidate=240');
   return request.method === 'HEAD' ? new Response(null, response) : response;
 }
 export default {

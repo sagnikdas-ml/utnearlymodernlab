@@ -12,14 +12,12 @@ const pages = [
   { slug: 'events/princeton-bucharest-nuremberg-2026', title: 'Princeton Bucharest Nuremberg Seminar', description: 'The 2026 seminar on error, falsehood, and forgery in early modern philosophy and the sciences.', sections: ['event-princeton'] },
   { slug: 'events/rome-nuremberg-oxford-2026', title: 'Rome–Nuremberg–Oxford Summer School 2026', description: 'The 2026 postgraduate summer school on writing practices in the humanities.', sections: ['event-rome'] },
   { slug: 'events/francis-bacon-2026', title: 'Francis Bacon Conference 2026', description: 'The 2026 conference marking four centuries of Francis Bacon scholarship at UTN.', sections: ['event-bacon'] },
-  { slug: 'about', title: 'About the lab', description: 'Our approach to early modern philosophy and the sciences at UTN.', sections: ['about'] },
-  { slug: 'contact', title: 'Contact', description: 'Get in touch about research, seminars, and doctoral supervision.', sections: ['contact'] },
   { slug: 'imprint', title: 'EMLab imprint', description: 'Website owner and site maker of the Early Modern Lab website.', sections: ['imprint'] },
   { slug: 'search', title: 'Search the lab', description: 'Find team members, projects, publications, and events.', sections: ['search'] },
 ];
 const layout = await readFile(new URL('templates/layout.html', root), 'utf8');
 const revision = createHash('sha256');
-for (const file of ['styles.css', 'search.js', 'search-core.js', 'dynamic.js']) revision.update(await readFile(new URL(`public/${file}`, root)));
+for (const file of ['styles.css', 'search.js', 'search-core.js', 'dynamic.js', 'feeds.js', 'bulletin.js', 'seminar-core.js']) revision.update(await readFile(new URL(`public/${file}`, root)));
 const version = revision.digest('hex').slice(0, 12);
 const index = [], documents = [];
 const text = node => node.textContent.replace(/\s+/g, ' ').trim();
@@ -28,6 +26,8 @@ const addJsonLd = (document, data) => {
   const script = document.createElement('script'); script.type = 'application/ld+json';
   script.textContent = JSON.stringify(data); document.head.append(script);
 };
+// Remove retired pages from previous builds.
+for (const slug of ['about', 'contact']) await rm(new URL(`dist/${slug}/`, root), { recursive: true, force: true });
 await mkdir(new URL('dist/', root), { recursive: true });
 await cp(new URL('public/', root), new URL('dist/', root), { recursive: true });
 for (const page of pages) {

@@ -14,7 +14,6 @@ You can edit the files in any text editor. If you are new to the project, start 
 | Publications | `content/publications.html` |
 | Events and seminar link | `content/events.html` |
 | Past events and event pages | `content/events-archive.html`, `content/event-*.html` |
-| About and contact pages | `content/about.html`, `content/contact.html` |
 | Homepage exploration links | `content/explore.html` |
 | Shared page structure and navigation | `templates/layout.html` |
 | Styling | `public/styles.css` |
@@ -67,6 +66,16 @@ npx wrangler pages deploy dist --project-name utnearlymodernlab
 ```
 
 Create a Pages project named `utnearlymodernlab` in the Cloudflare dashboard first if it does not exist. The repository's `npm run deploy` script builds and deploys `dist/` using Wrangler; it uses the project name in `wrangler.toml`. You need access to the Cloudflare account and project to publish.
+
+### Homepage seminar announcements
+
+The homepage announcement beside the introduction rotates short editorial notes without controls. It uses the same public programme as the seminar site through `/api/seminars`, configured by `SEMINARS_FEED_URL`. Edit dates, speakers, abstracts, and visibility in the existing seminar editor; no duplicate entries are needed. The notes cover live and next events, four recent talks, future guests, and five randomly selected past speakers per visit. Times follow the programme's time zone; untimed events are never labelled live. A missing end time uses the seminar site's 90-minute default.
+
+The announcement types each note with a blinking cursor, then holds the completed text for five seconds; reduced-motion visitors receive a complete static note. The attendance link remains visible. Copy and presentation live in `public/bulletin.js` and `public/styles.css`.
+
+All pages prefetch the static search index and the seminar, recording, and optional notice feeds. Requests are shared in memory, cached in browser storage for a minute, and refreshed in the background; saved data can be shown for up to one hour. The Worker caches upstream feeds for five minutes, with background revalidation and a one-hour retention window. Search covers all published feed entries and their descriptive fields, including those not currently displayed in the announcement. Recording results link to individual players.
+
+The build regenerates `dist/sitemap.xml` from the current page routes and references it in `robots.txt`; removed pages and the search utility page are excluded.
 
 ### Optional announcements feed
 

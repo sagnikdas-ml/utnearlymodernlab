@@ -1,3 +1,6 @@
+import { getFeed, prefetchFeeds } from './feeds.js';
+import './bulletin.js';
+prefetchFeeds();
 // Dynamic content lives here; permanent page content stays in content/*.html.
 const el = (tag, text, className) => {
   const node = document.createElement(tag); node.textContent = text;
@@ -5,21 +8,15 @@ const el = (tag, text, className) => {
   return node;
 };
 const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Berlin', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
-async function getFeed(kind) {
-  const response = await fetch(`/api/${kind}`, { signal: AbortSignal.timeout(12000) });
-  if (!response.ok) throw new Error('Feed unavailable');
-  const data = await response.json();
-  if (!Array.isArray(data.items)) throw new Error('Invalid feed');
-  return data;
-}
 async function announcements() {
   const panel = document.querySelector('#announcement-feed'); if (!panel) return;
   try {
     const data = await getFeed('announcements');
     const items = data.items.filter(item => (!item.date || item.date <= today) && (!item.expires || item.expires >= today))
       .sort((a, b) => b.date.localeCompare(a.date)).slice(0, 10);
-    if (!items.length) return;
     panel.replaceChildren();
+    document.querySelector('#announcements').hidden = !items.length;
+    if (!items.length) return;
     for (const item of items) {
       const article = el('article', ''); article.append(el('h4', item.title), el('p', item.summary));
       if (/^https?:\/\//i.test(item.link)) { const a = el('a', 'Read more ↗'); a.href = item.link; article.append(a); }
@@ -53,6 +50,7 @@ async function recordings() {
     if (!data.configured) return;
     const cards = data.items.map(item => {
       const article = el('article', '', 'recording-card');
+      article.id = `recording-${item.videoId}`;
       article.append(el('h4', item.title));
       if (item.speaker || item.date) article.append(el('p', [item.speaker, item.date].filter(Boolean).join(' · '), 'recording-meta'));
       if (item.details) article.append(el('p', item.details, 'recording-details'));
@@ -63,9 +61,15 @@ async function recordings() {
     });
     list.replaceChildren(...cards);
     preparePlayers(list);
+    if (location.hash.startsWith('#recording-')) document.getElementById(location.hash.slice(1))?.scrollIntoView();
     status.textContent = !cards.length ? 'No recordings are published yet.' : data.stale ? 'Showing the last available recordings while updates are checked.' : '';
   } catch {
     status.textContent = 'The recording list could not be updated. The featured recording is still available.';
   }
 }
 recordings();
+
+window.addEventListener('lab-feed-update', event => {
+  if (event.detail.kind === 'recordings') recordings();
+  if (event.detail.kind === 'announcements') announcements();
+});
