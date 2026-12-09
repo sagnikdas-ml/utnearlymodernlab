@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFile, access } from 'node:fs/promises';
 import { parseHTML } from 'linkedom';
 import { searchEntries } from '../public/search-core.js';
-const routes = ['/', '/research/', '/publications/', '/events/', '/events/archive/', '/events/princeton-bucharest-nuremberg-2026/', '/events/rome-nuremberg-oxford-2026/', '/events/francis-bacon-2026/', '/about/', '/contact/', '/imprint/', '/search/'];
+const routes = ['/', '/research/', '/publications/', '/events/', '/highlights/', '/events/archive/', '/events/princeton-bucharest-nuremberg-2026/', '/events/rome-nuremberg-oxford-2026/', '/events/francis-bacon-2026/', '/imprint/', '/search/'];
 const docs = new Map(await Promise.all(routes.map(async path => [path, parseHTML(await readFile(new URL(`../dist${path}index.html`, import.meta.url), 'utf8')).document])));
 test('All pages have one main heading, active navigation, unique IDs and working internal links', async () => {
   for (const [path, document] of docs) {
@@ -30,9 +30,26 @@ test('Homepage introduces people and keeps detailed research on its own page', (
   assert.equal(docs.get('/').querySelector('#research'), null);
   assert.ok(docs.get('/research/').querySelector('#research'));
 });
+test('Highlights page lists the supplied WordPress images in reverse order', () => {
+  const page = docs.get('/highlights/');
+  assert.equal(page.querySelector('h1').textContent, 'Francis Bacon’s New Atlantis: 400 years after');
+  assert.equal(page.querySelector('.workshop-highlights-heading'), null);
+  assert.match(page.body.textContent, /Francis Bacon’s New Atlantis: 400 years after/);
+  assert.doesNotMatch(page.body.textContent, /More workshop highlights|will be added here/);
+  assert.doesNotMatch(page.querySelector('[data-workshop-slideshow]').textContent, /every seven seconds|scroll or swipe|full-size WordPress/i);
+  assert.deepEqual([...page.querySelectorAll('[data-workshop-slide] img')].map(image => image.src.split('/').pop()), [
+    '20261127_094526.jpg', '20261127_094540.jpg', '20261127_102712.jpg', '20261127_110802-1.jpg',
+    '20261127_110825.jpg', '20261127_113034-1.jpg',
+    '20261127_113059-1.jpg', '20261127_120744.jpg', '20261127_121416.jpg', '20261127_121432.jpg',
+    '20261127_124704.jpg', '20261127_132729.jpg', '20261127_144526.jpg',
+    '20261127_151909.jpg', '20261127_151922.jpg', '20261127_151945.jpg', '20261127_152110.jpg', '20261127_152225.jpg', '20261127_152255.jpg', '20261127_152428.jpg',
+  ]);
+  assert.equal(page.querySelector('[data-photo-rights-request]').textContent, 'EU Data Removal Request');
+});
 test('Pages expose canonical SEO metadata and valid structured data', async () => {
   for (const [path, document] of docs) {
     assert.equal(document.querySelector('link[rel="canonical"]').href, `https://emlab.danajalobeanu.com${path}`);
+    assert.equal(document.querySelector('link[rel="icon"]').getAttribute('href'), 'https://www.utn.de/favicon.ico');
     assert.ok(document.querySelector('meta[name="description"]').content.length >= 50, path);
     assert.equal(document.querySelector('meta[property="og:url"]').content, `https://emlab.danajalobeanu.com${path}`);
     assert.equal(document.querySelector('meta[property="og:title"]').content, document.title);
@@ -62,11 +79,10 @@ test('Major event archive and event detail pages include sourced facts and no ph
     assert.doesNotMatch(document.body.textContent, /\b\d{3,4}[\s-]\d{5,}\b/);
   }
 });
-test('Events link to the seminar programme; contact shows group email', () => {
+test('Events link to the seminar programme', () => {
   const events = docs.get('/events/');
   assert.match(events.body.textContent, /Find the research seminar programme/);
   assert.ok([...events.querySelectorAll('a[href]')].some(a => a.href === 'https://seminars.danajalobeanu.com/'));
-  assert.match(docs.get('/contact/').body.textContent, /earlymodern@utn\.de/);
   assert.match(docs.get('/').body.textContent, /Professor of History of Philosophy/);
 });
 test('Every generated search result points to a real page or entry', async () => {

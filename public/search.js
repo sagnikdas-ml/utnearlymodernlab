@@ -1,7 +1,8 @@
+import { getFeed, feedKinds, feedSearchEntries } from './feeds.js';
 import { searchEntries } from './search-core.js';
 const dialog = document.querySelector('.search-dialog');
 const panels = [...document.querySelectorAll('[data-search-panel]')];
-let entries = null, loading = null, failed = false, returnFocus;
+let entries = null, staticEntries = [], liveEntries = new Map(), loading = null, failed = false, returnFocus;
 const node = (tag, text, className) => { const n = document.createElement(tag); n.textContent = text; if (className) n.className = className; return n; };
 document.querySelectorAll('[data-shortcut]').forEach(n => { n.textContent = /Mac|iPhone|iPad/.test(navigator.platform) ? '⌘ K' : 'Ctrl K'; });
 function render(panel) {
@@ -33,21 +34,24 @@ async function load() {
       if (!response.ok) throw new Error('Index unavailable');
       const data = await response.json(); if (!Array.isArray(data)) throw new Error('Invalid index');
       entries = data; renderAll();
-      // Live results are optional and never delay searching HTML content.
-      const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Berlin', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
-      await Promise.allSettled(['announcements'].map(async kind => {
-        const response = await fetch(`/api/${kind}`, { signal: AbortSignal.timeout(5000) });
-        if (!response.ok) return;
-        const data = await response.json(); if (!Array.isArray(data.items)) return;
-        const items = data.items.filter(item => (!item.date || item.date <= today) && (!item.expires || item.expires >= today));
-        entries.push(...items.map(item => ({ title: item.title, category: 'Notice', text: [item.speaker, item.date, item.summary].filter(Boolean).join(' · '), url: '/events/#announcements' })));
-        panels.filter(p => !p.querySelector('[data-search-results]').contains(document.activeElement)).forEach(render);
+      // All live feeds are searchable, including fields not shown in the compact bulletin.
+      staticEntries = data;
+      await Promise.allSettled(feedKinds.map(async kind => {
+        const feed = await getFeed(kind);
+        updateLive(kind, feed);
       }));
     } catch { failed = true; renderAll(); }
     finally { loading = null; }
   })();
   return loading;
 }
+function updateLive(kind, data) {
+  liveEntries.set(kind, feedSearchEntries(kind, data.items));
+  if (!entries) return;
+  entries = [...staticEntries, ...[...liveEntries.values()].flat()];
+  panels.filter(p => !p.querySelector('[data-search-results]').contains(document.activeElement)).forEach(render);
+}
+window.addEventListener('lab-feed-update', event => updateLive(event.detail.kind, event.detail.data));
 function openSearch() {
   if (dialog.open) return;
   returnFocus = document.activeElement; dialog.showModal(); document.body.classList.add('search-open');
@@ -77,9 +81,10 @@ for (const panel of panels) {
     if (event.key === 'Enter' && event.target === input && links.length) { event.preventDefault(); links[0].click(); }
   });
 }
-if (document.querySelector('.search-page')) load();
+// Prefetch the index as well as live data so the search button is ready on every page.
+load();
 function resolveLegacyBookmark() {
-  if (location.pathname === '/' && ['research', 'publications', 'events', 'contact', 'about'].includes(location.hash.slice(1))) location.replace(`/${location.hash.slice(1)}/`);
+  if (location.pathname === '/' && ['research', 'publications', 'events'].includes(location.hash.slice(1))) location.replace(`/${location.hash.slice(1)}/`);
 }
 window.addEventListener('hashchange', resolveLegacyBookmark);
 resolveLegacyBookmark();

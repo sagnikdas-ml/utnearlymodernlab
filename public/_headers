@@ -9,3 +9,14 @@
   Cache-Control: public, max-age=3600
 /dynamic.js
   Cache-Control: public, max-age=3600
+
+/search-index.json
+  Cache-Control: public, max-age=60, stale-while-revalidate=300
+/feeds.js
+  Cache-Control: public, max-age=0, must-revalidate
+/bulletin.js
+  Cache-Control: public, max-age=0, must-revalidate
+/seminar-core.js
+  Cache-Control: public, max-age=0, must-revalidate
+/fonts/*
+  Cache-Control: public, max-age=604800
