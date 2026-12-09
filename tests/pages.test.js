@@ -75,7 +75,9 @@ test('Every generated search result points to a real page or entry', async () =>
     const u = new URL(entry.url, 'https://lab.example'); assert.ok(docs.has(u.pathname));
     if (u.hash) assert.ok(docs.get(u.pathname).getElementById(u.hash.slice(1)));
   }
-  assert.match(searchEntries(entries, 'Henry Power')[0].url, /^\/research\/#/);
+  const powerResults = searchEntries(entries, 'Henry Power');
+  assert.equal(powerResults[0].url, '/#henry-power');
+  assert.ok(powerResults.some(entry => entry.url.startsWith('/research/#')));
   assert.match(searchEntries(entries, 'Dana Jalobeanu')[0].url, /^\/#/);
   assert.equal(searchEntries(entries, 'qzxqzxqzx').length, 0);
 });

@@ -185,13 +185,23 @@ article:target { outline: 2px solid var(--gold); outline-offset: 6px; scroll-mar
 .workshop-feature { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr); gap: 2.5rem; align-items: start; padding-block: 1.5rem; border-top: 1px solid var(--line); }
 .workshop-feature img { display: block; width: 100%; height: auto; }
 .workshop-feature h3 { font-size: clamp(1.5rem, 3vw, 2.2rem); line-height: 1.25; }
+.workshop-programme { grid-column: 1 / -1; }
+.workshop-programme h4 { font-size: 1.5rem; margin: 0 0 1rem; }
+.workshop-days { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2.5rem; }
+.workshop-days h5 { font-size: 1.15rem; margin: 0 0 1rem; }
+.workshop-schedule { display: grid; grid-template-columns: max-content minmax(0, 1fr); margin: 0; }
+.workshop-schedule dt, .workshop-schedule dd { border-top: 1px solid var(--line); padding-block: 1rem; }
+.workshop-schedule dt { color: var(--teal); font-weight: 700; padding-right: 1rem; font-variant-numeric: tabular-nums; }
+.workshop-schedule dd { margin: 0; }
+.workshop-online { color: var(--muted); }
+@media (max-width:760px) { .workshop-days { grid-template-columns: 1fr; gap: 2rem; } }
 .recording-card { padding: 1.5rem 0; border-top: 1px solid var(--line); }
 .recording-card h4 { font-size: 1.3rem; margin: 0 0 1rem; }
 .recording-meta { color: var(--muted); }
 .recording-details { white-space: pre-line; }
 .video-frame { aspect-ratio: 16 / 9; width: 100%; max-width: 960px; background: #111; margin-top: .75rem; }
 .video-frame iframe { width: 100%; height: 100%; border: 0; }
-@media (max-width:760px) { .workshop-feature { grid-template-columns: 1fr; gap: 1.5rem; } .workshop-feature > a { max-width: 420px; } }
+@media (max-width:760px) { .workshop-feature { grid-template-columns: 1fr; gap: 1.5rem; } .workshop-feature > a, .workshop-poster { max-width: 420px; } }
 @media (max-width:1050px) {
   .site-header .brand { flex: 1; }
   .site-header nav { order: 3; width: 100%; margin: 0; justify-content: space-between; }
