@@ -11,7 +11,7 @@ test('Keyboard search, result navigation, focus restoration, and Mac shortcut', 
   await input.fill('Henry Power');
   const result = dialog.locator('.search-results a').first(); await expect(result).toContainText('Henry Power');
   await page.keyboard.press('ArrowDown'); await expect(result).toBeFocused();
-  await page.keyboard.press('Enter'); await expect(page).toHaveURL(/\/research\/#the-experimental-philosophy-of-henry-power/);
+  await page.keyboard.press('Enter'); await expect(page).toHaveURL('/#henry-power');
   await page.waitForLoadState('networkidle');
   await page.keyboard.press('Meta+k'); await expect(dialog).toBeVisible();
   await page.keyboard.press('Escape'); await expect(dialog).not.toBeVisible();

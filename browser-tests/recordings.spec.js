@@ -24,7 +24,12 @@ test('Sheet rows replace the fallback safely and support an empty list', async (
 test('Workshop follows the team and assets are available', async ({ page }) => {
   await page.goto('/');
   await expect(page.locator('#people + #workshops')).toBeVisible();
-  for (const path of ['/assets/new-atlantis-poster.jpg', '/assets/new-atlantis-program.pdf']) {
+  await expect(page.locator('.workshop-list > article').first()).toHaveAttribute('id', 'henry-power');
+  await expect(page.locator('#henry-power .workshop-schedule dt')).toHaveCount(8);
+  await expect(page.locator('#henry-power a')).toHaveCount(1);
+  await expect(page.locator('#henry-power a')).toHaveAttribute('href', 'https://seminars.danajalobeanu.com/');
+  await expect(page.locator('#new-atlantis a[href="/highlights/"]')).toBeVisible();
+  for (const path of ['/assets/henry-power-poster.jpg', '/assets/new-atlantis-poster.jpg', '/assets/new-atlantis-program.pdf']) {
     expect((await page.request.get(path)).ok()).toBe(true);
   }
 });
